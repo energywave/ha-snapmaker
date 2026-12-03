@@ -1,0 +1,13 @@
+send_gcode:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: snapmaker
+    gcode:
+      required: true
+      example: "M117 Hello"
+      selector:
+        text:
+          multiline: true

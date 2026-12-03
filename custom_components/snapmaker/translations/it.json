@@ -1,0 +1,272 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Questa stampante è già configurata.",
+      "reauth_successful": "La stampante ha accettato la nuova connessione.",
+      "reconfigure_successful": "La stampante è stata riconfigurata."
+    },
+    "error": {
+      "authorization_refused": "La stampante ha rifiutato la connessione. Riprova e accettala sul touchscreen.",
+      "authorization_timeout": "La connessione non è stata accettata sul touchscreen in tempo.",
+      "cannot_connect": "Impossibile connettersi alla stampante. Verifica che sia accesa e connessa al Wi-Fi e che host e porta siano corretti.",
+      "unknown": "Errore imprevisto."
+    },
+    "progress": {
+      "wait_for_authorization": "Vai alla stampante e accetta la connessione sul touchscreen. Attendo fino a 2 minuti."
+    },
+    "step": {
+      "authorize_failed": {
+        "description": "Seleziona Invia per riprovare. Sul touchscreen potrebbe comparire una nuova richiesta.",
+        "title": "Connessione non accettata"
+      },
+      "reauth_confirm": {
+        "description": "La stampante all'indirizzo {host} non accetta più la connessione di Home Assistant. Seleziona Invia e poi accetta la nuova connessione sul touchscreen della stampante.",
+        "title": "Riconnetti"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Host",
+          "port": "Porta"
+        },
+        "data_description": {
+          "host": "Nome host o indirizzo IP della stampante.",
+          "port": "Porta dell'API della stampante, di solito 8080."
+        },
+        "description": "Modifica l'indirizzo della stampante."
+      },
+      "user": {
+        "data": {
+          "host": "Host",
+          "port": "Porta"
+        },
+        "data_description": {
+          "host": "Nome host o indirizzo IP della stampante. Lo trovi sul touchscreen in Impostazioni > Wi-Fi. Viene compilato se una stampante è stata trovata in rete.",
+          "port": "Porta dell'API della stampante, di solito 8080."
+        },
+        "description": "Dopo aver selezionato Invia, la stampante chiede sul touchscreen di accettare la connessione."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "enclosure_door": {
+        "name": "Porta enclosure"
+      },
+      "filament_out": {
+        "name": "Filamento esaurito"
+      },
+      "homed": {
+        "name": "Homing eseguito"
+      }
+    },
+    "button": {
+      "load_filament": {
+        "name": "Carica filamento"
+      },
+      "pause": {
+        "name": "Metti in pausa"
+      },
+      "resume": {
+        "name": "Riprendi"
+      },
+      "stop": {
+        "name": "Interrompi"
+      },
+      "unload_filament": {
+        "name": "Scarica filamento"
+      },
+      "z_offset_down": {
+        "name": "Abbassa offset Z"
+      },
+      "z_offset_up": {
+        "name": "Alza offset Z"
+      }
+    },
+    "fan": {
+      "enclosure_fan": {
+        "name": "Ventola enclosure"
+      }
+    },
+    "light": {
+      "enclosure_light": {
+        "name": "Luce enclosure"
+      }
+    },
+    "number": {
+      "bed_target_temperature": {
+        "name": "Temperatura impostata piatto"
+      },
+      "nozzle_target_temperature": {
+        "name": "Temperatura impostata ugello"
+      },
+      "work_speed_factor": {
+        "name": "Fattore velocità"
+      }
+    },
+    "sensor": {
+      "bed_temperature": {
+        "name": "Temperatura piatto"
+      },
+      "current_line": {
+        "name": "Riga G-code corrente"
+      },
+      "door_switch_count": {
+        "name": "Aperture porta"
+      },
+      "elapsed_time": {
+        "name": "Tempo trascorso"
+      },
+      "estimated_end": {
+        "name": "Fine stimata"
+      },
+      "estimated_time": {
+        "name": "Tempo stimato"
+      },
+      "file_name": {
+        "name": "Nome file"
+      },
+      "nozzle_1_target_temperature": {
+        "name": "Temperatura impostata ugello 1"
+      },
+      "nozzle_1_temperature": {
+        "name": "Temperatura ugello 1"
+      },
+      "nozzle_2_target_temperature": {
+        "name": "Temperatura impostata ugello 2"
+      },
+      "nozzle_2_temperature": {
+        "name": "Temperatura ugello 2"
+      },
+      "nozzle_temperature": {
+        "name": "Temperatura ugello"
+      },
+      "offset_x": {
+        "name": "Offset X"
+      },
+      "offset_y": {
+        "name": "Offset Y"
+      },
+      "offset_z": {
+        "name": "Offset Z"
+      },
+      "position_x": {
+        "name": "Posizione X"
+      },
+      "position_y": {
+        "name": "Posizione Y"
+      },
+      "position_z": {
+        "name": "Posizione Z"
+      },
+      "print_status": {
+        "name": "Stato stampa"
+      },
+      "progress": {
+        "name": "Avanzamento"
+      },
+      "remaining_time": {
+        "name": "Tempo rimanente"
+      },
+      "status": {
+        "name": "Stato",
+        "state": {
+          "completed": "Completato",
+          "finishing": "In completamento",
+          "idle": "Inattiva",
+          "paused": "In pausa",
+          "pausing": "Messa in pausa",
+          "running": "In lavorazione",
+          "starting": "Avvio",
+          "stopped": "Interrotto",
+          "stopping": "Interruzione",
+          "unknown": "Sconosciuto"
+        },
+        "state_attributes": {
+          "air_purifier": {
+            "name": "Purificatore d'aria"
+          },
+          "emergency_stop_button": {
+            "name": "Pulsante di emergenza"
+          },
+          "enclosure": {
+            "name": "Enclosure"
+          },
+          "rotary_module": {
+            "name": "Modulo rotativo"
+          }
+        }
+      },
+      "toolhead": {
+        "name": "Testina",
+        "state": {
+          "cnc": "CNC",
+          "dual_extruder": "Doppio estrusore",
+          "extruder": "Estrusore",
+          "laser": "Laser",
+          "unknown": "Sconosciuta"
+        }
+      },
+      "total_lines": {
+        "name": "Righe G-code totali"
+      },
+      "work_speed": {
+        "name": "Velocità di lavoro"
+      }
+    },
+    "switch": {
+      "door_detection": {
+        "name": "Rilevamento porta"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "La stampante non accetta più la connessione. Accettala di nuovo sul touchscreen."
+    },
+    "cannot_connect": {
+      "message": "Impossibile raggiungere la stampante: {error}"
+    },
+    "command_failed": {
+      "message": "La stampante ha rifiutato il comando: {error}"
+    },
+    "entry_not_found": {
+      "message": "Nessuna stampante Snapmaker con ID voce di configurazione {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "La stampante {title} non è caricata."
+    },
+    "invalid_job_state": {
+      "message": "Non possibile mentre lo stato del lavoro è {state}."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "keep_alive": "Mantieni la connessione aperta",
+          "scan_interval": "Intervallo di aggiornamento"
+        },
+        "data_description": {
+          "keep_alive": "Contatta la stampante ogni 2 secondi, così resta connessa e il touchscreen la mostra come connessa. Senza, la stampante chiude la connessione dopo 5 secondi e si riconnette a ogni aggiornamento.",
+          "scan_interval": "Ogni quanti secondi vengono aggiornate le entità."
+        }
+      }
+    }
+  },
+  "services": {
+    "send_gcode": {
+      "description": "Invia G-code alla stampante, una riga alla volta.",
+      "fields": {
+        "config_entry_id": {
+          "description": "La stampante a cui inviare il G-code.",
+          "name": "Stampante"
+        },
+        "gcode": {
+          "description": "Il G-code da inviare. Più righe vengono eseguite una dopo l'altra.",
+          "name": "G-code"
+        }
+      },
+      "name": "Invia G-code"
+    }
+  }
+}

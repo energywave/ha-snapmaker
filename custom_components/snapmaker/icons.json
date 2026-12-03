@@ -1,0 +1,165 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "filament_out": {
+        "default": "mdi:printer-3d-nozzle-alert-outline",
+        "state": {
+          "off": "mdi:printer-3d-nozzle-outline"
+        }
+      },
+      "homed": {
+        "default": "mdi:home-import-outline",
+        "state": {
+          "off": "mdi:home-off-outline"
+        }
+      }
+    },
+    "button": {
+      "load_filament": {
+        "default": "mdi:download"
+      },
+      "pause": {
+        "default": "mdi:pause"
+      },
+      "resume": {
+        "default": "mdi:play"
+      },
+      "stop": {
+        "default": "mdi:stop"
+      },
+      "unload_filament": {
+        "default": "mdi:upload"
+      },
+      "z_offset_down": {
+        "default": "mdi:arrow-collapse-down"
+      },
+      "z_offset_up": {
+        "default": "mdi:arrow-collapse-up"
+      }
+    },
+    "fan": {
+      "enclosure_fan": {
+        "default": "mdi:fan"
+      }
+    },
+    "light": {
+      "enclosure_light": {
+        "default": "mdi:lightbulb"
+      }
+    },
+    "number": {
+      "bed_target_temperature": {
+        "default": "mdi:radiator"
+      },
+      "nozzle_target_temperature": {
+        "default": "mdi:printer-3d-nozzle-heat"
+      },
+      "work_speed_factor": {
+        "default": "mdi:speedometer"
+      }
+    },
+    "sensor": {
+      "bed_temperature": {
+        "default": "mdi:radiator"
+      },
+      "current_line": {
+        "default": "mdi:format-list-numbered"
+      },
+      "door_switch_count": {
+        "default": "mdi:counter"
+      },
+      "elapsed_time": {
+        "default": "mdi:timer-outline"
+      },
+      "estimated_end": {
+        "default": "mdi:clock-end"
+      },
+      "estimated_time": {
+        "default": "mdi:timer-sand"
+      },
+      "file_name": {
+        "default": "mdi:file-outline"
+      },
+      "nozzle_1_target_temperature": {
+        "default": "mdi:printer-3d-nozzle-heat-outline"
+      },
+      "nozzle_1_temperature": {
+        "default": "mdi:printer-3d-nozzle-heat"
+      },
+      "nozzle_2_target_temperature": {
+        "default": "mdi:printer-3d-nozzle-heat-outline"
+      },
+      "nozzle_2_temperature": {
+        "default": "mdi:printer-3d-nozzle-heat"
+      },
+      "nozzle_temperature": {
+        "default": "mdi:printer-3d-nozzle-heat"
+      },
+      "offset_x": {
+        "default": "mdi:axis-x-arrow"
+      },
+      "offset_y": {
+        "default": "mdi:axis-y-arrow"
+      },
+      "offset_z": {
+        "default": "mdi:axis-z-arrow"
+      },
+      "position_x": {
+        "default": "mdi:axis-x-arrow"
+      },
+      "position_y": {
+        "default": "mdi:axis-y-arrow"
+      },
+      "position_z": {
+        "default": "mdi:axis-z-arrow"
+      },
+      "print_status": {
+        "default": "mdi:printer-3d"
+      },
+      "progress": {
+        "default": "mdi:progress-clock"
+      },
+      "remaining_time": {
+        "default": "mdi:timer-sand-complete"
+      },
+      "status": {
+        "default": "mdi:printer-3d",
+        "state": {
+          "completed": "mdi:check-circle-outline",
+          "idle": "mdi:sleep",
+          "paused": "mdi:pause-circle-outline",
+          "pausing": "mdi:pause-circle-outline",
+          "running": "mdi:printer-3d-nozzle",
+          "stopped": "mdi:stop-circle-outline",
+          "stopping": "mdi:stop-circle-outline"
+        }
+      },
+      "toolhead": {
+        "default": "mdi:printer-3d-nozzle",
+        "state": {
+          "cnc": "mdi:saw-blade",
+          "laser": "mdi:laser-pointer"
+        }
+      },
+      "total_lines": {
+        "default": "mdi:format-list-numbered"
+      },
+      "work_speed": {
+        "default": "mdi:speedometer"
+      }
+    },
+    "switch": {
+      "door_detection": {
+        "default": "mdi:door-closed-lock",
+        "state": {
+          "off": "mdi:door-closed"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_gcode": {
+      "service": "mdi:code-braces"
+    }
+  }
+}

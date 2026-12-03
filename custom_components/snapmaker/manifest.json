@@ -1,0 +1,13 @@
+{
+  "domain": "snapmaker",
+  "name": "Snapmaker 2.0",
+  "categories": ["computers_network.printers"],
+  "codeowners": ["@energywave"],
+  "config_flow": true,
+  "documentation": "https://github.com/energywave/ha-snapmaker",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/energywave/ha-snapmaker/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

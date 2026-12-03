@@ -1,0 +1,7 @@
+{
+  "token": "abc-token",
+  "readonly": false,
+  "series": "Snapmaker 2.0 A350",
+  "headType": 1,
+  "hasEnclosure": true
+}

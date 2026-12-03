@@ -1,0 +1,33 @@
+{
+  "status": "RUNNING",
+  "x": 124.974,
+  "y": 86.386,
+  "z": 12.4,
+  "homed": true,
+  "offsetX": 0,
+  "offsetY": 0,
+  "offsetZ": -0.07000000029802322,
+  "toolHead": "TOOLHEAD_3DPRINTING_1",
+  "nozzleTemperature": 235,
+  "nozzleTargetTemperature": 235,
+  "heatedBedTemperature": 70,
+  "heatedBedTargetTemperature": 70,
+  "isFilamentOut": false,
+  "workSpeed": 1800,
+  "printStatus": "Printing",
+  "fileName": "Test part.gcode",
+  "totalLines": 211673,
+  "estimatedTime": 12303.5888671875,
+  "currentLine": 68676,
+  "progress": 0.32444384694099426,
+  "elapsedTime": 6995,
+  "remainingTime": 10340,
+  "moduleList": {
+    "enclosure": true,
+    "rotaryModule": false,
+    "emergencyStopButton": false,
+    "airPurifier": false
+  },
+  "isEnclosureDoorOpen": false,
+  "doorSwitchCount": 0
+}

@@ -1,0 +1,6 @@
+{
+  "isReady": true,
+  "isDoorEnabled": false,
+  "led": 100,
+  "fan": 100
+}

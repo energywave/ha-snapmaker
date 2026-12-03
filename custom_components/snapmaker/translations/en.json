@@ -1,0 +1,272 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This printer is already configured.",
+      "reauth_successful": "The printer accepted the new connection.",
+      "reconfigure_successful": "The printer was reconfigured."
+    },
+    "error": {
+      "authorization_refused": "The printer refused the connection. Try again and accept it on the touchscreen.",
+      "authorization_timeout": "The connection was not accepted on the touchscreen in time.",
+      "cannot_connect": "Cannot connect to the printer. Check that it is on, connected to Wi-Fi, and that host and port are right.",
+      "unknown": "Unexpected error."
+    },
+    "progress": {
+      "wait_for_authorization": "Go to the printer and accept the connection on its touchscreen. Waiting up to 2 minutes."
+    },
+    "step": {
+      "authorize_failed": {
+        "description": "Select Submit to try again. A new request may appear on the touchscreen.",
+        "title": "Connection not accepted"
+      },
+      "reauth_confirm": {
+        "description": "The printer at {host} no longer accepts the connection of Home Assistant. Select Submit and then accept the new connection on the touchscreen of the printer.",
+        "title": "Connect again"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Host name or IP address of the printer.",
+          "port": "Port of the printer API, normally 8080."
+        },
+        "description": "Change the address of the printer."
+      },
+      "user": {
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Host name or IP address of the printer. Shown on the touchscreen under Settings > Wi-Fi. Filled in when a printer was found on the network.",
+          "port": "Port of the printer API, normally 8080."
+        },
+        "description": "After you select Submit, the printer asks on its touchscreen to accept the connection."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "enclosure_door": {
+        "name": "Enclosure door"
+      },
+      "filament_out": {
+        "name": "Filament runout"
+      },
+      "homed": {
+        "name": "Homed"
+      }
+    },
+    "button": {
+      "load_filament": {
+        "name": "Load filament"
+      },
+      "pause": {
+        "name": "Pause job"
+      },
+      "resume": {
+        "name": "Resume job"
+      },
+      "stop": {
+        "name": "Stop job"
+      },
+      "unload_filament": {
+        "name": "Unload filament"
+      },
+      "z_offset_down": {
+        "name": "Z offset down"
+      },
+      "z_offset_up": {
+        "name": "Z offset up"
+      }
+    },
+    "fan": {
+      "enclosure_fan": {
+        "name": "Enclosure fan"
+      }
+    },
+    "light": {
+      "enclosure_light": {
+        "name": "Enclosure light"
+      }
+    },
+    "number": {
+      "bed_target_temperature": {
+        "name": "Bed target temperature"
+      },
+      "nozzle_target_temperature": {
+        "name": "Nozzle target temperature"
+      },
+      "work_speed_factor": {
+        "name": "Work speed factor"
+      }
+    },
+    "sensor": {
+      "bed_temperature": {
+        "name": "Bed temperature"
+      },
+      "current_line": {
+        "name": "Current G-code line"
+      },
+      "door_switch_count": {
+        "name": "Door openings"
+      },
+      "elapsed_time": {
+        "name": "Elapsed time"
+      },
+      "estimated_end": {
+        "name": "Estimated end"
+      },
+      "estimated_time": {
+        "name": "Estimated time"
+      },
+      "file_name": {
+        "name": "File name"
+      },
+      "nozzle_1_target_temperature": {
+        "name": "Nozzle 1 target temperature"
+      },
+      "nozzle_1_temperature": {
+        "name": "Nozzle 1 temperature"
+      },
+      "nozzle_2_target_temperature": {
+        "name": "Nozzle 2 target temperature"
+      },
+      "nozzle_2_temperature": {
+        "name": "Nozzle 2 temperature"
+      },
+      "nozzle_temperature": {
+        "name": "Nozzle temperature"
+      },
+      "offset_x": {
+        "name": "Offset X"
+      },
+      "offset_y": {
+        "name": "Offset Y"
+      },
+      "offset_z": {
+        "name": "Offset Z"
+      },
+      "position_x": {
+        "name": "Position X"
+      },
+      "position_y": {
+        "name": "Position Y"
+      },
+      "position_z": {
+        "name": "Position Z"
+      },
+      "print_status": {
+        "name": "Print status"
+      },
+      "progress": {
+        "name": "Progress"
+      },
+      "remaining_time": {
+        "name": "Remaining time"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "completed": "Completed",
+          "finishing": "Finishing",
+          "idle": "Idle",
+          "paused": "Paused",
+          "pausing": "Pausing",
+          "running": "Running",
+          "starting": "Starting",
+          "stopped": "Stopped",
+          "stopping": "Stopping",
+          "unknown": "Unknown"
+        },
+        "state_attributes": {
+          "air_purifier": {
+            "name": "Air purifier"
+          },
+          "emergency_stop_button": {
+            "name": "Emergency stop button"
+          },
+          "enclosure": {
+            "name": "Enclosure"
+          },
+          "rotary_module": {
+            "name": "Rotary module"
+          }
+        }
+      },
+      "toolhead": {
+        "name": "Toolhead",
+        "state": {
+          "cnc": "CNC",
+          "dual_extruder": "Dual extruder",
+          "extruder": "Extruder",
+          "laser": "Laser",
+          "unknown": "Unknown"
+        }
+      },
+      "total_lines": {
+        "name": "Total G-code lines"
+      },
+      "work_speed": {
+        "name": "Work speed"
+      }
+    },
+    "switch": {
+      "door_detection": {
+        "name": "Door detection"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "The printer no longer accepts the connection. Accept it again on the touchscreen."
+    },
+    "cannot_connect": {
+      "message": "Cannot reach the printer: {error}"
+    },
+    "command_failed": {
+      "message": "The printer refused the command: {error}"
+    },
+    "entry_not_found": {
+      "message": "No Snapmaker printer with config entry ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "The printer {title} is not loaded."
+    },
+    "invalid_job_state": {
+      "message": "Not possible while the job state is {state}."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "keep_alive": "Keep the connection open",
+          "scan_interval": "Update interval"
+        },
+        "data_description": {
+          "keep_alive": "Contact the printer every 2 seconds, so it stays connected and shows as connected on its touchscreen. Without it the printer closes the connection after 5 seconds and reconnects at every update.",
+          "scan_interval": "How often the entities are updated, in seconds."
+        }
+      }
+    }
+  },
+  "services": {
+    "send_gcode": {
+      "description": "Sends G-code to the printer, one line at a time.",
+      "fields": {
+        "config_entry_id": {
+          "description": "The printer to send the G-code to.",
+          "name": "Printer"
+        },
+        "gcode": {
+          "description": "The G-code to send. Several lines run one after the other.",
+          "name": "G-code"
+        }
+      },
+      "name": "Send G-code"
+    }
+  }
+}
