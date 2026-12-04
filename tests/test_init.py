@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+import time
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
@@ -238,3 +239,58 @@ async def test_idle_printer(
     assert hass.states.get("sensor.snapmaker_2_0_a350_file_name").state == "unknown"
     assert hass.states.get("sensor.snapmaker_2_0_a350_remaining_time").state == "unknown"
     assert hass.states.get("sensor.snapmaker_2_0_a350_estimated_end").state == "unknown"
+
+
+async def test_optimistic_state_over_stale_read(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """A command's value is shown at once, even if the printer still reports the old one."""
+    # Like the real printer, every read returns new data.
+    mock_client.async_get_status.side_effect = lambda: load_fixture("status.json")
+    mock_client.async_get_enclosure.side_effect = lambda: load_fixture("enclosure.json")
+    await _setup(hass, mock_config_entry)
+    light = "light.snapmaker_2_0_a350_enclosure_light"
+    coordinator = mock_config_entry.runtime_data
+
+    # The printer keeps reporting led=100 right after the command.
+    await hass.services.async_call("light", "turn_off", {ATTR_ENTITY_ID: light}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get(light).state == "off"
+    await coordinator.async_refresh()
+    assert hass.states.get(light).state == "off"
+
+    # Once the printer agrees, its value is used again.
+    mock_client.async_get_enclosure.side_effect = lambda: {
+        **load_fixture("enclosure.json"),
+        "led": 0,
+    }
+    await coordinator.async_refresh()
+    assert hass.states.get(light).state == "off"
+    assert not coordinator._optimistic
+
+    # The same for target temperatures in the status.
+    number = "number.snapmaker_2_0_a350_bed_target_temperature"
+    await hass.services.async_call(
+        "number", "set_value", {ATTR_ENTITY_ID: number, "value": 60}, blocking=True
+    )
+    await coordinator.async_refresh()
+    assert hass.states.get(number).state == "60.0"
+
+
+async def test_optimistic_state_expires(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """When the printer never takes the value, the printer wins after a while."""
+    # Like the real printer, every read returns new data.
+    mock_client.async_get_status.side_effect = lambda: load_fixture("status.json")
+    mock_client.async_get_enclosure.side_effect = lambda: load_fixture("enclosure.json")
+    await _setup(hass, mock_config_entry)
+    light = "light.snapmaker_2_0_a350_enclosure_light"
+    coordinator = mock_config_entry.runtime_data
+    await hass.services.async_call("light", "turn_off", {ATTR_ENTITY_ID: light}, blocking=True)
+    with patch(
+        "custom_components.snapmaker.coordinator.time.monotonic",
+        return_value=time.monotonic() + 60,
+    ):
+        await coordinator.async_refresh()
+    assert hass.states.get(light).state == "on"

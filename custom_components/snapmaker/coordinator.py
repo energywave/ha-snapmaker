@@ -33,6 +33,7 @@ from .const import (
     KEEP_ALIVE_INTERVAL,
     KEEP_ALIVE_RETRY,
     LOGGER,
+    OPTIMISTIC_HOLD,
     STATE_UNKNOWN,
     TOOLHEAD_CNC,
     TOOLHEAD_DUAL_EXTRUDER,
@@ -114,6 +115,8 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
         self._snapshot: SnapmakerData | None = None
         self._snapshot_saved = False
         self.keep_alive_task: asyncio.Task[None] | None = None
+        # Values set by commands: (section, key) -> (value, until when to keep it).
+        self._optimistic: dict[tuple[str, str], tuple[Any, float]] = {}
 
     async def _async_setup(self) -> None:
         """Learn model and toolhead, from the printer or from the last snapshot."""
@@ -156,7 +159,35 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
                 translation_key="cannot_connect",
                 translation_placeholders={"error": str(err)},
             ) from err
-        return SnapmakerData(status=status, enclosure=enclosure)
+        data = SnapmakerData(status=status, enclosure=enclosure)
+        self._apply_optimistic(data)
+        return data
+
+    @staticmethod
+    def _section(data: SnapmakerData, section: str) -> dict[str, Any] | None:
+        """Return the status or enclosure part of the data."""
+        return data.status if section == "status" else data.enclosure
+
+    @callback
+    def async_set_optimistic(self, section: str, values: dict[str, Any]) -> None:
+        """Show values a command just set, before the printer reports them."""
+        if self.data is None or (target := self._section(self.data, section)) is None:
+            return
+        expires = time.monotonic() + OPTIMISTIC_HOLD.total_seconds()
+        for key, value in values.items():
+            target[key] = value
+            self._optimistic[(section, key)] = (value, expires)
+        self.async_update_listeners()
+
+    def _apply_optimistic(self, data: SnapmakerData) -> None:
+        """Keep values just set over stale reads, until the printer agrees or time is up."""
+        now = time.monotonic()
+        for (section, key), (value, expires) in list(self._optimistic.items()):
+            target = self._section(data, section)
+            if target is None or target.get(key) == value or now >= expires:
+                del self._optimistic[(section, key)]
+                continue
+            target[key] = value
 
     async def _async_update_data(self) -> SnapmakerData:
         """Fetch the status from the printer."""

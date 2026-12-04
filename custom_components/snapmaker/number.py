@@ -122,7 +122,13 @@ class SnapmakerNumber(SnapmakerEntity, RestoreNumber):
 
     async def async_set_native_value(self, value: float) -> None:
         """Send the new value to the printer."""
-        await self._async_command(self.entity_description.set_fn, self.coordinator.client, value)
-        if self.entity_description.field is None:
+        field = self.entity_description.field
+        await self._async_command(
+            self.entity_description.set_fn,
+            self.coordinator.client,
+            value,
+            optimistic=("status", {field: value}) if field is not None else None,
+        )
+        if field is None:
             self._set_value = value
             self.async_write_ha_state()

@@ -28,6 +28,10 @@ KEEP_ALIVE_INTERVAL: Final = timedelta(seconds=2)
 # How long the keep-alive loop waits before retrying an unreachable printer.
 KEEP_ALIVE_RETRY: Final = timedelta(seconds=30)
 
+# How long a value set by a command wins over the printer still reporting the
+# old one; the enclosure reports a change only a few seconds later.
+OPTIMISTIC_HOLD: Final = timedelta(seconds=10)
+
 # How long the config flow waits for the user to accept on the touchscreen.
 AUTHORIZATION_TIMEOUT: Final = 120  # seconds
 AUTHORIZATION_POLL: Final = 2  # seconds

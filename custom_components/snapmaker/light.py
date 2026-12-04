@@ -72,10 +72,18 @@ class SnapmakerEnclosureLight(SnapmakerEntity, LightEntity):
             level = max(1, ranged_value_to_percentage(BRIGHTNESS_RANGE, brightness))
         else:
             level = self._level or self._last_level
-        await self._async_command(self.coordinator.client.async_set_enclosure, led=level)
+        await self._async_command(
+            self.coordinator.client.async_set_enclosure,
+            led=level,
+            optimistic=("enclosure", {"led": level}),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the light off."""
         if self._level:
             self._last_level = self._level
-        await self._async_command(self.coordinator.client.async_set_enclosure, led=0)
+        await self._async_command(
+            self.coordinator.client.async_set_enclosure,
+            led=0,
+            optimistic=("enclosure", {"led": 0}),
+        )

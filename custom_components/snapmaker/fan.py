@@ -52,7 +52,11 @@ class SnapmakerEnclosureFan(SnapmakerEntity, FanEntity):
         """Set the speed."""
         if self.percentage:
             self._last_percentage = self.percentage
-        await self._async_command(self.coordinator.client.async_set_enclosure, fan=int(percentage))
+        await self._async_command(
+            self.coordinator.client.async_set_enclosure,
+            fan=int(percentage),
+            optimistic=("enclosure", {"fan": int(percentage)}),
+        )
 
     async def async_turn_on(
         self,

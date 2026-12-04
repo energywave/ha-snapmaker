@@ -74,8 +74,16 @@ class SnapmakerDoorDetectionSwitch(SnapmakerEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn door detection on."""
-        await self._async_command(self.coordinator.client.async_set_enclosure, isDoorEnabled=True)
+        await self._async_command(
+            self.coordinator.client.async_set_enclosure,
+            isDoorEnabled=True,
+            optimistic=("enclosure", {"isDoorEnabled": True}),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn door detection off."""
-        await self._async_command(self.coordinator.client.async_set_enclosure, isDoorEnabled=False)
+        await self._async_command(
+            self.coordinator.client.async_set_enclosure,
+            isDoorEnabled=False,
+            optimistic=("enclosure", {"isDoorEnabled": False}),
+        )

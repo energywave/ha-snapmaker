@@ -44,9 +44,15 @@ class SnapmakerEntity(CoordinatorEntity[SnapmakerCoordinator]):
         command: Callable[..., Awaitable[Any]],
         *args: Any,
         allowed_states: Iterable[str] | None = None,
+        optimistic: tuple[str, dict[str, Any]] | None = None,
         **kwargs: Any,
     ) -> None:
-        """Send a command to the printer, then refresh the data."""
+        """Send a command to the printer, then refresh the data.
+
+        optimistic is (section, values): the values the command sets in the
+        status or enclosure data. They are shown at once, because the printer
+        reports them only a few seconds later.
+        """
         if allowed_states is not None:
             state = self.coordinator.data.job_state
             if state not in allowed_states:
@@ -74,4 +80,6 @@ class SnapmakerEntity(CoordinatorEntity[SnapmakerCoordinator]):
                 translation_key="cannot_connect",
                 translation_placeholders={"error": str(err)},
             ) from err
+        if optimistic is not None:
+            self.coordinator.async_set_optimistic(*optimistic)
         await self.coordinator.async_request_refresh()
