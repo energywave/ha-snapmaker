@@ -10,6 +10,10 @@ How a session works, as observed on firmware with API v1:
 * The printer closes a session after about five seconds without requests,
   and then answers ``401``. Polling every couple of seconds keeps it open,
   and keeps "connected" on the touchscreen.
+* Disconnect on the touchscreen, or ``POST /api/v1/disconnect``, closes the
+  session at once with the same ``401``; the token stays valid. With the
+  session kept open, a ``401`` sooner than the timeout after a good answer
+  can only come from the touchscreen.
 """
 
 from __future__ import annotations
@@ -26,6 +30,9 @@ from .const import LOGGER
 
 DISCOVERY_PORT = 20054
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=10)
+# The printer closes an idle session after ~5 s. A session lost sooner after
+# the last good answer was closed on the touchscreen, not by the timeout.
+MANUAL_DISCONNECT_WINDOW = 4.5
 
 
 class SnapmakerError(Exception):
@@ -42,6 +49,10 @@ class SnapmakerAuthError(SnapmakerError):
 
 class SnapmakerAuthPendingError(SnapmakerAuthError):
     """The connection still waits for approval on the touchscreen."""
+
+
+class SnapmakerDisconnectedError(SnapmakerError):
+    """The session was closed on the touchscreen (Disconnect button)."""
 
 
 class SnapmakerCommandError(SnapmakerError):
@@ -95,6 +106,11 @@ class SnapmakerClient:
         self._token = token
         self._connect_lock = asyncio.Lock()
         self.last_contact: float = 0.0
+        # Time of the last answer that proved the session open.
+        self.last_ok: float = 0.0
+        # When the session is kept open, a lost session means the user pressed
+        # Disconnect on the touchscreen: report it instead of connecting again.
+        self.detect_manual_disconnect = False
 
     @property
     def token(self) -> str | None:
@@ -170,21 +186,44 @@ class SnapmakerClient:
             # The printer handed out a new token: the old one is no longer
             # accepted and the new one needs approval on the touchscreen.
             raise SnapmakerAuthError("Printer no longer accepts the token")
+        self.last_ok = time.monotonic()
         return SnapmakerConnectInfo.from_dict(data)
+
+    async def async_disconnect(self) -> None:
+        """Close the session, which frees the touchscreen. The token stays valid."""
+        self.last_ok = 0.0
+        if not self._token:
+            return
+        status, text = await self._request("POST", "disconnect", data={"token": self._token})
+        if status not in (200, 204, 401):
+            raise SnapmakerConnectionError(f"Disconnect failed ({status}): {text}")
+
+    async def _async_session_lost(self, sent: float) -> None:
+        """Handle a 401: open the session again, unless the user closed it."""
+        if (
+            self.detect_manual_disconnect
+            and self.last_ok
+            and sent - self.last_ok < MANUAL_DISCONNECT_WINDOW
+        ):
+            self.last_ok = 0.0
+            raise SnapmakerDisconnectedError("Disconnected on the touchscreen")
+        LOGGER.debug("Session expired, connecting again")
+        await self.async_connect()
 
     async def _async_get(self, path: str) -> dict[str, Any]:
         """GET a resource, opening the session again if it expired."""
         if not self._token:
             raise SnapmakerAuthError("No token")
         for attempt in range(2):
+            sent = time.monotonic()
             status, text = await self._request("GET", path, params={"token": self._token})
             if status == 200:
+                self.last_ok = time.monotonic()
                 return self._json(text)
             if status == 204:
                 raise SnapmakerAuthPendingError("Connection not yet accepted on the touchscreen")
             if status == 401 and attempt == 0:
-                LOGGER.debug("Session expired, connecting again")
-                await self.async_connect()
+                await self._async_session_lost(sent)
                 continue
             if status == 401:
                 raise SnapmakerAuthError(f"Printer refused the token: {text}")
@@ -223,11 +262,13 @@ class SnapmakerClient:
             raise SnapmakerAuthError("No token")
         data = {"token": self._token, **{key: str(value) for key, value in fields.items()}}
         for attempt in range(2):
+            sent = time.monotonic()
             status, text = await self._request("POST", path, data=data)
             if status in (200, 204):
+                self.last_ok = time.monotonic()
                 return text
             if status == 401 and attempt == 0:
-                await self.async_connect()
+                await self._async_session_lost(sent)
                 continue
             if status == 401:
                 raise SnapmakerAuthError(f"Printer refused the token: {text}")

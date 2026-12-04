@@ -5,10 +5,16 @@ from __future__ import annotations
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
-from .coordinator import SnapmakerConfigEntry, SnapmakerCoordinator
+from .coordinator import (
+    STORAGE_VERSION,
+    SnapmakerConfigEntry,
+    SnapmakerCoordinator,
+    storage_key,
+)
 from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [
@@ -37,7 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SnapmakerConfigEntry) ->
     entry.runtime_data = coordinator
 
     if coordinator.keep_alive:
-        entry.async_create_background_task(
+        coordinator.keep_alive_task = entry.async_create_background_task(
             hass,
             coordinator.async_keep_alive_loop(),
             f"{DOMAIN}_keep_alive_{entry.entry_id}",
@@ -48,5 +54,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: SnapmakerConfigEntry) ->
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SnapmakerConfigEntry) -> bool:
-    """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """Unload a config entry, and free the touchscreen of the printer."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    await entry.runtime_data.async_release()
+    return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: SnapmakerConfigEntry) -> None:
+    """Remove the snapshot stored for a config entry."""
+    await Store(hass, STORAGE_VERSION, storage_key(entry)).async_remove()

@@ -149,6 +149,12 @@
       }
     },
     "switch": {
+      "connection": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "off": "mdi:lan-disconnect"
+        }
+      },
       "door_detection": {
         "default": "mdi:door-closed-lock",
         "state": {

@@ -214,6 +214,9 @@
       }
     },
     "switch": {
+      "connection": {
+        "name": "Connessione"
+      },
       "door_detection": {
         "name": "Rilevamento porta"
       }
@@ -228,6 +231,12 @@
     },
     "command_failed": {
       "message": "La stampante ha rifiutato il comando: {error}"
+    },
+    "connection_off": {
+      "message": "La connessione a {title} è spenta. Accendi prima il suo switch Connessione."
+    },
+    "disconnected": {
+      "message": "La stampante è stata disconnessa dal touchscreen."
     },
     "entry_not_found": {
       "message": "Nessuna stampante Snapmaker con ID voce di configurazione {entry_id}."
@@ -247,7 +256,7 @@
           "scan_interval": "Intervallo di aggiornamento"
         },
         "data_description": {
-          "keep_alive": "Contatta la stampante ogni 2 secondi, così resta connessa e il touchscreen la mostra come connessa. Senza, la stampante chiude la connessione dopo 5 secondi e si riconnette a ogni aggiornamento.",
+          "keep_alive": "Contatta la stampante ogni 2 secondi, così resta connessa e il touchscreen la mostra come connessa. Serve anche per accorgersi quando viene premuto Disconnect sul touchscreen. Senza, la stampante chiude la connessione dopo 5 secondi e si riconnette a ogni aggiornamento.",
           "scan_interval": "Ogni quanti secondi vengono aggiornate le entità."
         }
       }

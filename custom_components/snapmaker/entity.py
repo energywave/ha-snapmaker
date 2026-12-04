@@ -34,6 +34,11 @@ class SnapmakerEntity(CoordinatorEntity[SnapmakerCoordinator]):
             name=series or DEFAULT_NAME,
         )
 
+    @property
+    def available(self) -> bool:
+        """Return whether the entity has fresh data from a connected printer."""
+        return self.coordinator.connection_enabled and super().available
+
     async def _async_command(
         self,
         command: Callable[..., Awaitable[Any]],

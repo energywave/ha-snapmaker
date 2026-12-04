@@ -1,4 +1,4 @@
-"""Door detection switch of a Snapmaker 2.0 enclosure."""
+"""Switches of a Snapmaker 2.0: connection and enclosure door detection."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ from .entity import SnapmakerEntity
 
 PARALLEL_UPDATES = 1
 
+CONNECTION = SwitchEntityDescription(key="connection", translation_key="connection")
+
 DOOR_DETECTION = SwitchEntityDescription(
     key="door_detection",
     translation_key="door_detection",
@@ -26,11 +28,39 @@ async def async_setup_entry(
     entry: SnapmakerConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the switch."""
+    """Set up the switches."""
     coordinator = entry.runtime_data
+    entities: list[SwitchEntity] = [SnapmakerConnectionSwitch(coordinator, CONNECTION)]
     enclosure = coordinator.data.enclosure
     if enclosure is not None and "isDoorEnabled" in enclosure:
-        async_add_entities([SnapmakerDoorDetectionSwitch(coordinator, DOOR_DETECTION)])
+        entities.append(SnapmakerDoorDetectionSwitch(coordinator, DOOR_DETECTION))
+    async_add_entities(entities)
+
+
+class SnapmakerConnectionSwitch(SnapmakerEntity, SwitchEntity):
+    """Connect Home Assistant to the printer, or let go of it.
+
+    While connected, the touchscreen only offers Disconnect. Turning this off
+    frees the touchscreen; pressing Disconnect there turns this off.
+    """
+
+    @property
+    def available(self) -> bool:
+        """The switch works even while disconnected."""
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        """Return whether Home Assistant is connected to the printer."""
+        return self.coordinator.connection_enabled
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Connect to the printer."""
+        await self.coordinator.async_set_connection(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Disconnect from the printer."""
+        await self.coordinator.async_set_connection(False)
 
 
 class SnapmakerDoorDetectionSwitch(SnapmakerEntity, SwitchEntity):

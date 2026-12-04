@@ -256,7 +256,8 @@ class SnapmakerOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage the options."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            # Keep options set elsewhere, like the state of the connection switch.
+            return self.async_create_entry(data={**self.config_entry.options, **user_input})
 
         options = self.config_entry.options
         schema = vol.Schema(

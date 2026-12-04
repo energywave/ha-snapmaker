@@ -214,6 +214,9 @@
       }
     },
     "switch": {
+      "connection": {
+        "name": "Connection"
+      },
       "door_detection": {
         "name": "Door detection"
       }
@@ -228,6 +231,12 @@
     },
     "command_failed": {
       "message": "The printer refused the command: {error}"
+    },
+    "connection_off": {
+      "message": "The connection to {title} is turned off. Turn on its connection switch first."
+    },
+    "disconnected": {
+      "message": "The printer was disconnected on its touchscreen."
     },
     "entry_not_found": {
       "message": "No Snapmaker printer with config entry ID {entry_id}."
@@ -247,7 +256,7 @@
           "scan_interval": "Update interval"
         },
         "data_description": {
-          "keep_alive": "Contact the printer every 2 seconds, so it stays connected and shows as connected on its touchscreen. Without it the printer closes the connection after 5 seconds and reconnects at every update.",
+          "keep_alive": "Contact the printer every 2 seconds, so it stays connected and shows as connected on its touchscreen. Also needed to notice when Disconnect is pressed on the touchscreen. Without it the printer closes the connection after 5 seconds and reconnects at every update.",
           "scan_interval": "How often the entities are updated, in seconds."
         }
       }

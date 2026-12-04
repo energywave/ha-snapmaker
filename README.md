@@ -2,7 +2,7 @@
 
 Monitor and control a Snapmaker 2.0 (A150, A250, A350, also with enclosure) from Home Assistant, directly over the local network. No add-on, MQTT broker or long-lived access token needed.
 
-The integration talks to the same HTTP API that Luban uses over Wi-Fi, and keeps the connection open, so the touchscreen shows the printer as connected instead of switching between connected and disconnected.
+The integration talks to the same HTTP API that Luban uses over Wi-Fi, and keeps the connection open, so the touchscreen shows the printer as connected instead of switching between connected and disconnected. A switch connects and disconnects Home Assistant whenever you want, because while connected the touchscreen only offers Disconnect.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -28,9 +28,19 @@ That is all. The token the printer hands out is stored by the integration. If th
 | Option | Default | Description |
 | --- | --- | --- |
 | Update interval | 10 s | How often the entities are updated (2 to 300 s). |
-| Keep the connection open | On | Contacts the printer every 2 seconds. The printer closes a connection after about 5 seconds without requests; this keeps it open and the touchscreen shows it as connected. When off, the integration connects again at every update. |
+| Keep the connection open | On | Contacts the printer every 2 seconds. The printer closes a connection after about 5 seconds without requests; this keeps it open and the touchscreen shows it as connected. It is also how a Disconnect on the touchscreen is noticed. When off, the integration connects again at every update. |
 
 The address can be changed later with **Reconfigure**.
+
+## Connection
+
+While Home Assistant is connected, the touchscreen of the printer is locked: it only offers **Disconnect**. The **Connection** switch decides whether Home Assistant is connected:
+
+- **Off**: Home Assistant disconnects and stops contacting the printer, so the touchscreen is free. All other entities become unavailable.
+- **On**: Home Assistant connects again, without asking on the touchscreen.
+- **Disconnect on the touchscreen**: Home Assistant notices it and turns the switch off instead of connecting again. Turn it on to connect again. This needs the option *Keep the connection open*.
+
+The state of the switch is kept across restarts, and it can be used in automations, for example to disconnect when a job ends.
 
 ## Entities
 
@@ -68,6 +78,7 @@ Filament runout, Enclosure door, Homed (diagnostic).
 | Work speed factor | Number changing the speed factor in %. The printer does not report it, so it shows the last value set from Home Assistant. |
 | Enclosure light | Light with brightness. |
 | Enclosure fan | Fan with speed. |
+| Connection | Switch: connect Home Assistant to the printer or free its touchscreen. See [Connection](#connection). |
 | Door detection | Switch: pause the job when the enclosure door opens. |
 
 ### Actions
@@ -83,7 +94,7 @@ data:
 
 ## Notes
 
-- Only one connection at a time controls the printer. Luban and Home Assistant can disturb each other when both are connected.
+- Only one connection at a time controls the printer. When Luban takes over the connection, Home Assistant may see it as a Disconnect and turn its connection switch off.
 - The integration was tested on a Snapmaker 2.0 A350 with a single extruder and the enclosure. Laser and CNC toolheads are recognized, but their specific values (laser power, spindle speed) are not shown yet.
 - Download diagnostics from the device page when you open an issue; host, token and file name are removed from them.
 

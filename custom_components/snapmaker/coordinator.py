@@ -3,25 +3,28 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import timedelta
 import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL, CONF_TOKEN
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import (
     SnapmakerAuthError,
     SnapmakerClient,
     SnapmakerConnectInfo,
+    SnapmakerDisconnectedError,
     SnapmakerError,
 )
 from .const import (
+    CONF_CONNECTION,
     CONF_KEEP_ALIVE,
     DEFAULT_KEEP_ALIVE,
     DEFAULT_SCAN_INTERVAL,
@@ -39,6 +42,13 @@ from .const import (
 )
 
 type SnapmakerConfigEntry = ConfigEntry[SnapmakerCoordinator]
+
+STORAGE_VERSION = 1
+
+
+def storage_key(entry: ConfigEntry) -> str:
+    """Return the key of the snapshot store of a config entry."""
+    return f"{DOMAIN}.{entry.entry_id}"
 
 
 @dataclass(slots=True)
@@ -93,12 +103,27 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
             entry.data[CONF_TOKEN],
         )
         self.keep_alive: bool = entry.options.get(CONF_KEEP_ALIVE, DEFAULT_KEEP_ALIVE)
-        # Last work speed factor set from Home Assistant; the printer does not
-        # report it back.
-        self.work_speed_factor: float | None = None
+        # Only with a kept-open session can a lost session be told apart from
+        # one that timed out.
+        self.client.detect_manual_disconnect = self.keep_alive
+        self.connection_enabled: bool = entry.options.get(CONF_CONNECTION, True)
+        self._scan_interval = self.update_interval
+        if not self.connection_enabled:
+            self.update_interval = None
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, storage_key(entry))
+        self._snapshot: SnapmakerData | None = None
+        self._snapshot_saved = False
+        self.keep_alive_task: asyncio.Task[None] | None = None
 
     async def _async_setup(self) -> None:
-        """Open the session once, to learn model and toolhead."""
+        """Learn model and toolhead, from the printer or from the last snapshot."""
+        if not self.connection_enabled and (snapshot := await self._store.async_load()):
+            # Connection turned off by the user: do not touch the printer.
+            self.connect_info = SnapmakerConnectInfo(**snapshot["connect_info"])
+            self._snapshot = SnapmakerData(
+                status=snapshot["status"], enclosure=snapshot.get("enclosure")
+            )
+            return
         try:
             self.connect_info = await self.client.async_connect()
         except SnapmakerAuthError as err:
@@ -112,13 +137,15 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
                 translation_placeholders={"error": str(err)},
             ) from err
 
-    async def _async_update_data(self) -> SnapmakerData:
-        """Fetch the status from the printer."""
+    async def _async_fetch(self) -> SnapmakerData:
+        """Read status and enclosure from the printer."""
         try:
             status = await self.client.async_get_status()
             enclosure = None
             if self.connect_info.has_enclosure or (status.get("moduleList") or {}).get("enclosure"):
                 enclosure = await self.client.async_get_enclosure()
+        except SnapmakerDisconnectedError:
+            raise
         except SnapmakerAuthError as err:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="auth_failed"
@@ -131,6 +158,95 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
             ) from err
         return SnapmakerData(status=status, enclosure=enclosure)
 
+    async def _async_update_data(self) -> SnapmakerData:
+        """Fetch the status from the printer."""
+        if not self.connection_enabled:
+            if self.data is not None:
+                return self.data
+            if self._snapshot is not None:
+                return self._snapshot
+            # Turned off but nothing known yet: read once, then let go.
+            data = await self._async_fetch()
+            await self._async_disconnect()
+            await self._async_save_snapshot(data)
+            return data
+        try:
+            data = await self._async_fetch()
+        except SnapmakerDisconnectedError as err:
+            await self.async_handle_manual_disconnect()
+            if self.data is None:
+                raise UpdateFailed(
+                    translation_domain=DOMAIN, translation_key="disconnected"
+                ) from err
+            return self.data
+        if not self._snapshot_saved:
+            await self._async_save_snapshot(data)
+        return data
+
+    async def _async_save_snapshot(self, data: SnapmakerData) -> None:
+        """Remember what the printer has, to set up while disconnected."""
+        self._snapshot_saved = True
+        await self._store.async_save(
+            {
+                "connect_info": asdict(self.connect_info),
+                "status": data.status,
+                "enclosure": data.enclosure,
+            }
+        )
+
+    async def _async_disconnect(self) -> None:
+        """Close the session on the printer, ignoring errors."""
+        try:
+            await self.client.async_disconnect()
+        except SnapmakerError as err:
+            LOGGER.debug("Disconnect failed: %s", err)
+
+    @callback
+    def _async_store_connection(self, enabled: bool) -> None:
+        """Remember the connection state across restarts."""
+        self.connection_enabled = enabled
+        self.update_interval = self._scan_interval if enabled else None
+        entry = self.config_entry
+        if entry.options.get(CONF_CONNECTION, True) != enabled:
+            self.hass.config_entries.async_update_entry(
+                entry, options={**entry.options, CONF_CONNECTION: enabled}
+            )
+        self.async_update_listeners()
+
+    async def async_set_connection(self, enabled: bool) -> None:
+        """Connect to or disconnect from the printer."""
+        if enabled == self.connection_enabled:
+            return
+        self._async_store_connection(enabled)
+        if enabled:
+            await self.async_refresh()
+            return
+        if self.data is not None:
+            await self._async_save_snapshot(self.data)
+        await self._async_disconnect()
+
+    async def async_handle_manual_disconnect(self) -> None:
+        """The user pressed Disconnect on the touchscreen: stay disconnected."""
+        if not self.connection_enabled:
+            return
+        LOGGER.info(
+            "%s was disconnected on its touchscreen; turn its connection switch on "
+            "to connect again",
+            self.config_entry.title,
+        )
+        self._async_store_connection(False)
+        if self.data is not None:
+            await self._async_save_snapshot(self.data)
+
+    async def async_release(self) -> None:
+        """Stop talking to the printer and free its touchscreen."""
+        if self.keep_alive_task is not None:
+            self.keep_alive_task.cancel()
+            self.keep_alive_task = None
+        await self.async_shutdown()
+        if self.connection_enabled:
+            await self._async_disconnect()
+
     async def async_keep_alive_loop(self) -> None:
         """Ping the printer often enough that it keeps the session open.
 
@@ -140,11 +256,15 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
         """
         interval = KEEP_ALIVE_INTERVAL.total_seconds()
         while True:
-            await asyncio.sleep(interval)
+            await asyncio.sleep(1)
+            if not self.connection_enabled:
+                continue
             if time.monotonic() - self.client.last_contact < interval:
                 continue
             try:
                 await self.client.async_get_status()
+            except SnapmakerDisconnectedError:
+                await self.async_handle_manual_disconnect()
             except SnapmakerAuthError:
                 # The coordinator starts the reauthentication on its next poll.
                 LOGGER.debug("Keep-alive: token refused, waiting for the coordinator")

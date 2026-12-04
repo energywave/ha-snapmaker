@@ -14,6 +14,8 @@ DEFAULT_NAME: Final = "Snapmaker 2.0"
 MANUFACTURER: Final = "Snapmaker"
 
 CONF_KEEP_ALIVE: Final = "keep_alive"
+# Whether the user wants Home Assistant connected; set by the connection switch.
+CONF_CONNECTION: Final = "connection"
 
 DEFAULT_SCAN_INTERVAL: Final = 10  # seconds
 MIN_SCAN_INTERVAL: Final = 2

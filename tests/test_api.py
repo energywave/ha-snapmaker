@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import pytest
@@ -12,6 +14,7 @@ from custom_components.snapmaker.api import (
     SnapmakerAuthPendingError,
     SnapmakerClient,
     SnapmakerCommandError,
+    SnapmakerDisconnectedError,
 )
 
 from .conftest import load_fixture
@@ -88,3 +91,45 @@ async def test_command_refused(hass: HomeAssistant, aioclient_mock: AiohttpClien
     aioclient_mock.post(f"{BASE}/pause_print", status=409, text="Wrong state.")
     with pytest.raises(SnapmakerCommandError, match="Wrong state"):
         await _client(hass).async_pause_print()
+
+
+async def test_manual_disconnect_detected(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A session lost right after a good answer was closed on the touchscreen."""
+    aioclient_mock.get(f"{BASE}/status", status=401, text="Machine is not connected yet.")
+    aioclient_mock.post(f"{BASE}/connect", json=load_fixture("connect.json"))
+    client = _client(hass)
+    client.detect_manual_disconnect = True
+    client.last_ok = time.monotonic()
+    with pytest.raises(SnapmakerDisconnectedError):
+        await client.async_get_status()
+    # No attempt to connect again.
+    assert [call[1].path for call in aioclient_mock.mock_calls] == ["/api/v1/status"]
+
+
+async def test_timeout_reconnects_even_with_detection(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A session lost after a long silence timed out: connect again."""
+    aioclient_mock.get(f"{BASE}/status", status=401, text="Machine is not connected yet.")
+    aioclient_mock.post(f"{BASE}/connect", json=load_fixture("connect.json"))
+    client = _client(hass)
+    client.detect_manual_disconnect = True
+    client.last_ok = time.monotonic() - 10
+    with pytest.raises(SnapmakerAuthError):
+        # The mock keeps answering 401, so the second try gives up.
+        await client.async_get_status()
+    assert "/api/v1/connect" in [call[1].path for call in aioclient_mock.mock_calls]
+
+
+async def test_disconnect(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Disconnect sends the token."""
+    aioclient_mock.post(f"{BASE}/disconnect", text="")
+    client = _client(hass)
+    client.last_ok = 1.0
+    await client.async_disconnect()
+    _, url, data, _ = aioclient_mock.mock_calls[0]
+    assert url.path == "/api/v1/disconnect"
+    assert data == {"token": "abc-token"}
+    assert client.last_ok == 0.0

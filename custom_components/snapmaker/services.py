@@ -46,6 +46,12 @@ def _get_entry(hass: HomeAssistant, entry_id: str) -> SnapmakerConfigEntry:
             translation_key="entry_not_loaded",
             translation_placeholders={"title": entry.title},
         )
+    if not entry.runtime_data.connection_enabled:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="connection_off",
+            translation_placeholders={"title": entry.title},
+        )
     return entry
 
 
