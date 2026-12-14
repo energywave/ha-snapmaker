@@ -114,19 +114,22 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, storage_key(entry))
         self._snapshot: SnapmakerData | None = None
         self._snapshot_saved = False
+        # The printer was off at setup: open the session before the next read.
+        self._connect_pending = False
         self.keep_alive_task: asyncio.Task[None] | None = None
         # Values set by commands: (section, key) -> (value, until when to keep it).
         self._optimistic: dict[tuple[str, str], tuple[Any, float]] = {}
 
     async def _async_setup(self) -> None:
         """Learn model and toolhead, from the printer or from the last snapshot."""
-        if not self.connection_enabled and (snapshot := await self._store.async_load()):
-            # Connection turned off by the user: do not touch the printer.
+        if snapshot := await self._store.async_load():
             self.connect_info = SnapmakerConnectInfo(**snapshot["connect_info"])
             self._snapshot = SnapmakerData(
                 status=snapshot["status"], enclosure=snapshot.get("enclosure")
             )
-            return
+            if not self.connection_enabled:
+                # Connection turned off by the user: do not touch the printer.
+                return
         try:
             self.connect_info = await self.client.async_connect()
         except SnapmakerAuthError as err:
@@ -134,15 +137,38 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
                 translation_domain=DOMAIN, translation_key="auth_failed"
             ) from err
         except SnapmakerError as err:
-            raise UpdateFailed(
-                translation_domain=DOMAIN,
-                translation_key="cannot_connect",
-                translation_placeholders={"error": str(err)},
-            ) from err
+            if self._snapshot is None:
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="cannot_connect",
+                    translation_placeholders={"error": str(err)},
+                ) from err
+            # Most likely switched off: set up from the snapshot, connect later.
+            LOGGER.debug("Printer not reachable at setup: %s", err)
+            self._connect_pending = True
+
+    @callback
+    def async_start_offline(self) -> bool:
+        """Start with the entities of the snapshot, unavailable until the printer answers.
+
+        Return False when there is no snapshot to start from.
+        """
+        if self._snapshot is None:
+            return False
+        LOGGER.info(
+            "%s is not reachable (probably switched off); it will be connected when it answers",
+            self.config_entry.title,
+        )
+        # Not async_set_updated_data: that would mark the stale data as fresh.
+        self.data = self._snapshot
+        return True
 
     async def _async_fetch(self) -> SnapmakerData:
         """Read status and enclosure from the printer."""
         try:
+            if self._connect_pending:
+                self.connect_info = await self.client.async_connect()
+                self._connect_pending = False
             status = await self.client.async_get_status()
             enclosure = None
             if self.connect_info.has_enclosure or (status.get("moduleList") or {}).get("enclosure"):

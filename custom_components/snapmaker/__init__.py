@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
@@ -39,7 +40,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: SnapmakerConfigEntry) -> bool:
     """Set up a Snapmaker 2.0 from a config entry."""
     coordinator = SnapmakerCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except ConfigEntryNotReady:
+        # A printer that is switched off is normal: start from the snapshot
+        # and keep polling. Only without one is there nothing to set up.
+        if not coordinator.async_start_offline():
+            raise
     entry.runtime_data = coordinator
 
     if coordinator.keep_alive:

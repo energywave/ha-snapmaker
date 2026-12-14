@@ -12,7 +12,10 @@ from homeassistant.exceptions import ServiceValidationError
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.snapmaker.api import SnapmakerDisconnectedError
+from custom_components.snapmaker.api import (
+    SnapmakerConnectionError,
+    SnapmakerDisconnectedError,
+)
 from custom_components.snapmaker.const import CONF_CONNECTION, DOMAIN
 
 from .conftest import load_fixture
@@ -26,6 +29,25 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+
+
+def _store_snapshot(hass_storage: dict[str, Any], entry: MockConfigEntry) -> None:
+    hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{DOMAIN}.{entry.entry_id}",
+        "data": {
+            "connect_info": {
+                "token": "abc-token",
+                "series": "Snapmaker 2.0 A350",
+                "head_type": 1,
+                "has_enclosure": True,
+                "readonly": False,
+            },
+            "status": load_fixture("status.json"),
+            "enclosure": load_fixture("enclosure.json"),
+        },
+    }
 
 
 async def _switch(hass: HomeAssistant, service: str) -> None:
@@ -85,22 +107,7 @@ async def test_setup_while_disconnected(
     hass.config_entries.async_update_entry(
         mock_config_entry, options={**mock_config_entry.options, CONF_CONNECTION: False}
     )
-    hass_storage[f"{DOMAIN}.{mock_config_entry.entry_id}"] = {
-        "version": 1,
-        "minor_version": 1,
-        "key": f"{DOMAIN}.{mock_config_entry.entry_id}",
-        "data": {
-            "connect_info": {
-                "token": "abc-token",
-                "series": "Snapmaker 2.0 A350",
-                "head_type": 1,
-                "has_enclosure": True,
-                "readonly": False,
-            },
-            "status": load_fixture("status.json"),
-            "enclosure": load_fixture("enclosure.json"),
-        },
-    }
+    _store_snapshot(hass_storage, mock_config_entry)
     await _setup(hass, mock_config_entry)
     mock_client.async_connect.assert_not_awaited()
     mock_client.async_get_status.assert_not_awaited()
@@ -116,6 +123,44 @@ async def test_setup_while_disconnected(
             {"config_entry_id": mock_config_entry.entry_id, "gcode": "M105"},
             blocking=True,
         )
+
+
+async def test_setup_while_printer_off(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    mock_config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """A switched-off printer loads from the snapshot and connects once it answers."""
+    _store_snapshot(hass_storage, mock_config_entry)
+    connect_info = mock_client.async_connect.return_value
+    mock_client.async_connect.side_effect = SnapmakerConnectionError("off")
+    await _setup(hass, mock_config_entry)
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(SWITCH).state == STATE_ON
+    assert hass.states.get(STATUS).state == STATE_UNAVAILABLE
+    assert hass.states.get("light.snapmaker_2_0_a350_enclosure_light").state == STATE_UNAVAILABLE
+    mock_client.async_get_status.assert_not_awaited()
+    coordinator = mock_config_entry.runtime_data
+    assert coordinator.update_interval is not None
+
+    # Still off: the poll fails quietly and the entities stay unavailable.
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(STATUS).state == STATE_UNAVAILABLE
+
+    # Switched on: the next poll opens the session and reads the status.
+    mock_client.async_connect.side_effect = None
+    mock_client.async_connect.return_value = connect_info
+    calls = mock_client.async_connect.await_count
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert mock_client.async_connect.await_count == calls + 1
+    assert hass.states.get(STATUS).state == "running"
+
+    # Later polls do not open the session again.
+    await coordinator.async_refresh()
+    assert mock_client.async_connect.await_count == calls + 1
 
 
 async def test_setup_while_disconnected_without_snapshot(
