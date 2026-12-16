@@ -51,6 +51,12 @@
       "bed_target_temperature": {
         "default": "mdi:radiator"
       },
+      "nozzle_1_target_temperature": {
+        "default": "mdi:printer-3d-nozzle-heat"
+      },
+      "nozzle_2_target_temperature": {
+        "default": "mdi:printer-3d-nozzle-heat"
+      },
       "nozzle_target_temperature": {
         "default": "mdi:printer-3d-nozzle-heat"
       },

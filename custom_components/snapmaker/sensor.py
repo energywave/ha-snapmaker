@@ -111,10 +111,11 @@ class SnapmakerSensorEntityDescription(SensorEntityDescription):
     attributes_fn: Callable[[SnapmakerData], dict[str, Any]] | None = None
 
 
-def _temperature(key: str, field: str) -> SnapmakerSensorEntityDescription:
+def _temperature(key: str, field: str, enabled: bool = True) -> SnapmakerSensorEntityDescription:
     """Describe a temperature sensor."""
     return SnapmakerSensorEntityDescription(
         key=key,
+        entity_registry_enabled_default=enabled,
         translation_key=key,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
@@ -191,11 +192,12 @@ SENSORS: tuple[SnapmakerSensorEntityDescription, ...] = (
     ),
     # Single extruder; its target is shown and set by a number entity.
     _temperature("nozzle_temperature", "nozzleTemperature"),
-    # Dual extruder
+    # Dual extruder. The targets are shown and set by number entities too;
+    # these sensors stay for compatibility, disabled on new installs.
     _temperature("nozzle_1_temperature", "nozzleTemperature1"),
-    _temperature("nozzle_1_target_temperature", "nozzleTargetTemperature1"),
+    _temperature("nozzle_1_target_temperature", "nozzleTargetTemperature1", enabled=False),
     _temperature("nozzle_2_temperature", "nozzleTemperature2"),
-    _temperature("nozzle_2_target_temperature", "nozzleTargetTemperature2"),
+    _temperature("nozzle_2_target_temperature", "nozzleTargetTemperature2", enabled=False),
     _temperature("bed_temperature", "heatedBedTemperature"),
     SnapmakerSensorEntityDescription(
         key="work_speed",

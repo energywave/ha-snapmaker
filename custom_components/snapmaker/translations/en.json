@@ -96,6 +96,12 @@
       "bed_target_temperature": {
         "name": "Bed target temperature"
       },
+      "nozzle_1_target_temperature": {
+        "name": "Nozzle 1 target temperature"
+      },
+      "nozzle_2_target_temperature": {
+        "name": "Nozzle 2 target temperature"
+      },
       "nozzle_target_temperature": {
         "name": "Nozzle target temperature"
       },

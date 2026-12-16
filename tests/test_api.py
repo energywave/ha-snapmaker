@@ -86,6 +86,16 @@ async def test_command(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker)
     assert data == {"token": "abc-token", "led": "50", "isDoorEnabled": "false"}
 
 
+async def test_extruder_temperature(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A nozzle of the dual extruder is set with M104 and its extruder index."""
+    aioclient_mock.post(f"{BASE}/execute_code", text="ok")
+    await _client(hass).async_set_extruder_temperature(1, 210.0)
+    _, _, data, _ = aioclient_mock.mock_calls[0]
+    assert data == {"token": "abc-token", "code": "M104 T1 S210"}
+
+
 async def test_command_refused(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A refused command raises with the text of the printer."""
     aioclient_mock.post(f"{BASE}/pause_print", status=409, text="Wrong state.")

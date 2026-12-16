@@ -46,6 +46,25 @@ NUMBERS: tuple[SnapmakerNumberEntityDescription, ...] = (
         exists_field="nozzleTargetTemperature",
         set_fn=lambda client, value: client.async_set_nozzle_temperature(value),
     ),
+    *(
+        SnapmakerNumberEntityDescription(
+            key=f"nozzle_{nozzle}_target_temperature",
+            translation_key=f"nozzle_{nozzle}_target_temperature",
+            device_class=NumberDeviceClass.TEMPERATURE,
+            native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+            native_min_value=0,
+            native_max_value=300,
+            native_step=1,
+            mode=NumberMode.BOX,
+            field=f"nozzleTargetTemperature{nozzle}",
+            exists_field=f"nozzleTargetTemperature{nozzle}",
+            # Nozzle 1 is extruder T0, nozzle 2 is T1.
+            set_fn=lambda client, value, extruder=nozzle - 1: client.async_set_extruder_temperature(
+                extruder, value
+            ),
+        )
+        for nozzle in (1, 2)
+    ),
     SnapmakerNumberEntityDescription(
         key="bed_target_temperature",
         translation_key="bed_target_temperature",

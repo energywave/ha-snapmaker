@@ -96,6 +96,12 @@
       "bed_target_temperature": {
         "name": "Temperatura impostata piatto"
       },
+      "nozzle_1_target_temperature": {
+        "name": "Temperatura impostata ugello 1"
+      },
+      "nozzle_2_target_temperature": {
+        "name": "Temperatura impostata ugello 2"
+      },
       "nozzle_target_temperature": {
         "name": "Temperatura impostata ugello"
       },

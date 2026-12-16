@@ -299,6 +299,15 @@ class SnapmakerClient:
         """Override the nozzle target temperature."""
         await self.async_command("override_nozzle_temperature", nozzleTemp=_num(temperature))
 
+    async def async_set_extruder_temperature(self, extruder: int, temperature: float) -> None:
+        """Set the target temperature of one nozzle of a dual extruder.
+
+        override_nozzle_temperature takes no extruder, so this uses G-code:
+        M104 T0 is nozzle 1 and M104 T1 nozzle 2, without changing the
+        active one.
+        """
+        await self.async_command("execute_code", code=f"M104 T{extruder} S{_num(temperature)}")
+
     async def async_set_bed_temperature(self, temperature: float) -> None:
         """Override the heated bed target temperature."""
         await self.async_command("override_bed_temperature", heatedBedTemp=_num(temperature))

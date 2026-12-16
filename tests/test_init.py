@@ -300,20 +300,39 @@ async def test_optimistic_state_expires(
 async def test_dual_extruder(
     hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
 ) -> None:
-    """A dual extruder gets a temperature and a target for each nozzle."""
+    """A dual extruder gets a temperature and a settable target for each nozzle."""
     mock_client.async_get_status.return_value = load_fixture("status_dual.json")
     await _setup(hass, mock_config_entry)
 
     assert hass.states.get("sensor.snapmaker_2_0_a350_toolhead").state == "dual_extruder"
     assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_1_temperature").state == "201.0"
-    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_1_target_temperature").state == "200.0"
     assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_2_temperature").state == "150.0"
-    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_2_target_temperature").state == "150.0"
+    nozzle_1 = "number.snapmaker_2_0_a350_nozzle_1_target_temperature"
+    nozzle_2 = "number.snapmaker_2_0_a350_nozzle_2_target_temperature"
+    assert hass.states.get(nozzle_1).state == "200.0"
+    assert hass.states.get(nozzle_2).state == "150.0"
     assert hass.states.get("button.snapmaker_2_0_a350_load_filament") is not None
-    # The single extruder values are not reported, so no entities for them.
+
     entity_registry = er.async_get(hass)
+    # The target sensors repeat the numbers: kept, but disabled on new installs.
+    target_sensor = entity_registry.async_get(
+        "sensor.snapmaker_2_0_a350_nozzle_1_target_temperature"
+    )
+    assert target_sensor.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    # The single extruder values are not reported, so no entities for them.
     assert not entity_registry.async_get("sensor.snapmaker_2_0_a350_nozzle_temperature")
     assert not entity_registry.async_get("number.snapmaker_2_0_a350_nozzle_target_temperature")
+
+    # Nozzle 1 is extruder T0, nozzle 2 is T1; the new value shows at once.
+    await hass.services.async_call(
+        "number", "set_value", {ATTR_ENTITY_ID: nozzle_2, "value": 210}, blocking=True
+    )
+    mock_client.async_set_extruder_temperature.assert_awaited_with(1, 210.0)
+    assert hass.states.get(nozzle_2).state == "210.0"
+    await hass.services.async_call(
+        "number", "set_value", {ATTR_ENTITY_ID: nozzle_1, "value": 0}, blocking=True
+    )
+    mock_client.async_set_extruder_temperature.assert_awaited_with(0, 0.0)
 
 
 async def test_toolhead_changed_while_running(

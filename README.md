@@ -56,7 +56,7 @@ Entities are only created for what the printer reports: enclosure entities need 
 | File name | File of the running job. |
 | Elapsed time, Remaining time, Estimated time | Job durations. |
 | Estimated end | When the job should end. |
-| Nozzle temperature, Bed temperature | Current temperatures. With a dual extruder there is no single nozzle: Nozzle 1 and Nozzle 2 temperature, and the target of each, instead. |
+| Nozzle temperature, Bed temperature | Current temperatures. With a dual extruder there is no single nozzle: Nozzle 1 and Nozzle 2 temperature instead. |
 | Work speed | Current feed rate. |
 | Current G-code line, Total G-code lines | Diagnostic. |
 | Position X/Y/Z, Offset X/Y/Z | Diagnostic, in mm. |
@@ -74,7 +74,7 @@ Filament runout, Enclosure door, Homed (diagnostic).
 | Pause job, Resume job, Stop job | Buttons. Refused when the job is not in a state where they make sense. |
 | Load filament, Unload filament | Buttons, only when no job runs. |
 | Z offset up, Z offset down | Buttons that move the Z offset by 0.05 mm during a job. |
-| Nozzle target temperature, Bed target temperature | Numbers showing and changing the targets. The nozzle one is for the single extruder only. |
+| Nozzle target temperature, Bed target temperature | Numbers showing and changing the targets. With a dual extruder: Nozzle 1 and Nozzle 2 target temperature, set with G-code (`M104 T0`/`T1`) without changing the active nozzle. Sensors with the same targets exist as well, disabled on new installs. |
 | Work speed factor | Number changing the speed factor in %. The printer does not report it, so it shows the last value set from Home Assistant. |
 | Enclosure light | Light with brightness. |
 | Enclosure fan | Fan with speed. |
