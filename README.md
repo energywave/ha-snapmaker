@@ -44,7 +44,7 @@ The state of the switch is kept across restarts, and it can be used in automatio
 
 ## Entities
 
-Entities are only created for what the printer reports: enclosure entities need the enclosure, dual extruder entities need the dual extruder.
+Entities are only created for what the printer reports: enclosure entities need the enclosure, dual extruder entities need the dual extruder. When you change the toolhead or connect the enclosure, the new entities appear at the next update, without restarting. Entities of a toolhead that is no longer mounted become unavailable, and work again when you mount it back.
 
 ### Sensors
 
@@ -56,7 +56,7 @@ Entities are only created for what the printer reports: enclosure entities need 
 | File name | File of the running job. |
 | Elapsed time, Remaining time, Estimated time | Job durations. |
 | Estimated end | When the job should end. |
-| Nozzle temperature, Bed temperature | Current temperatures. With a dual extruder: temperature and target of each nozzle. |
+| Nozzle temperature, Bed temperature | Current temperatures. With a dual extruder there is no single nozzle: Nozzle 1 and Nozzle 2 temperature, and the target of each, instead. |
 | Work speed | Current feed rate. |
 | Current G-code line, Total G-code lines | Diagnostic. |
 | Position X/Y/Z, Offset X/Y/Z | Diagnostic, in mm. |
@@ -74,7 +74,7 @@ Filament runout, Enclosure door, Homed (diagnostic).
 | Pause job, Resume job, Stop job | Buttons. Refused when the job is not in a state where they make sense. |
 | Load filament, Unload filament | Buttons, only when no job runs. |
 | Z offset up, Z offset down | Buttons that move the Z offset by 0.05 mm during a job. |
-| Nozzle target temperature, Bed target temperature | Numbers showing and changing the targets. |
+| Nozzle target temperature, Bed target temperature | Numbers showing and changing the targets. The nozzle one is for the single extruder only. |
 | Work speed factor | Number changing the speed factor in %. The printer does not report it, so it shows the last value set from Home Assistant. |
 | Enclosure light | Light with brightness. |
 | Enclosure fan | Fan with speed. |
@@ -95,7 +95,7 @@ data:
 ## Notes
 
 - Only one connection at a time controls the printer. When Luban takes over the connection, Home Assistant may see it as a Disconnect and turn its connection switch off.
-- The integration was tested on a Snapmaker 2.0 A350 with a single extruder and the enclosure. Laser and CNC toolheads are recognized, but their specific values (laser power, spindle speed) are not shown yet.
+- The integration was tested on a Snapmaker 2.0 A350 with the enclosure, with the single and the dual extruder. Laser and CNC toolheads are recognized, but their specific values (laser power, spindle speed) are not shown yet.
 - Download diagnostics from the device page when you open an issue; host, token and file name are removed from them.
 
 ## Development

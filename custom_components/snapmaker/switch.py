@@ -9,8 +9,8 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import SnapmakerConfigEntry
-from .entity import SnapmakerEntity
+from .coordinator import SnapmakerConfigEntry, SnapmakerData
+from .entity import SnapmakerEntity, async_add_reported_entities, enclosure_reports
 
 PARALLEL_UPDATES = 1
 
@@ -29,12 +29,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the switches."""
-    coordinator = entry.runtime_data
-    entities: list[SwitchEntity] = [SnapmakerConnectionSwitch(coordinator, CONNECTION)]
-    enclosure = coordinator.data.enclosure
-    if enclosure is not None and "isDoorEnabled" in enclosure:
-        entities.append(SnapmakerDoorDetectionSwitch(coordinator, DOOR_DETECTION))
-    async_add_entities(entities)
+    async_add_entities([SnapmakerConnectionSwitch(entry.runtime_data, CONNECTION)])
+    async_add_reported_entities(
+        entry, async_add_entities, [DOOR_DETECTION], _DOOR_REPORTED, SnapmakerDoorDetectionSwitch
+    )
+
+
+_DOOR_REPORTED = enclosure_reports("isDoorEnabled")
 
 
 class SnapmakerConnectionSwitch(SnapmakerEntity, SwitchEntity):
@@ -65,6 +66,10 @@ class SnapmakerConnectionSwitch(SnapmakerEntity, SwitchEntity):
 
 class SnapmakerDoorDetectionSwitch(SnapmakerEntity, SwitchEntity):
     """Pause the job when the enclosure door opens."""
+
+    def _is_reported(self, data: SnapmakerData) -> bool:
+        """Return whether the enclosure is still there."""
+        return _DOOR_REPORTED(self.entity_description, data)
 
     @property
     def is_on(self) -> bool | None:

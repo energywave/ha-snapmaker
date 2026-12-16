@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.snapmaker.api import (
     SnapmakerAuthError,
     SnapmakerCommandError,
+    SnapmakerConnectInfo,
     SnapmakerConnectionError,
 )
 from custom_components.snapmaker.const import DOMAIN
@@ -294,3 +295,99 @@ async def test_optimistic_state_expires(
     ):
         await coordinator.async_refresh()
     assert hass.states.get(light).state == "on"
+
+
+async def test_dual_extruder(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """A dual extruder gets a temperature and a target for each nozzle."""
+    mock_client.async_get_status.return_value = load_fixture("status_dual.json")
+    await _setup(hass, mock_config_entry)
+
+    assert hass.states.get("sensor.snapmaker_2_0_a350_toolhead").state == "dual_extruder"
+    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_1_temperature").state == "201.0"
+    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_1_target_temperature").state == "200.0"
+    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_2_temperature").state == "150.0"
+    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_2_target_temperature").state == "150.0"
+    assert hass.states.get("button.snapmaker_2_0_a350_load_filament") is not None
+    # The single extruder values are not reported, so no entities for them.
+    entity_registry = er.async_get(hass)
+    assert not entity_registry.async_get("sensor.snapmaker_2_0_a350_nozzle_temperature")
+    assert not entity_registry.async_get("number.snapmaker_2_0_a350_nozzle_target_temperature")
+
+
+async def test_toolhead_changed_while_running(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """Changing the toolhead adds the new entities and makes the old ones unavailable."""
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data
+    nozzle = "sensor.snapmaker_2_0_a350_nozzle_temperature"
+    target = "number.snapmaker_2_0_a350_nozzle_target_temperature"
+    assert hass.states.get(nozzle).state == "235.0"
+    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_1_temperature") is None
+
+    with patch.object(coordinator, "_store") as store:
+        store.async_save = AsyncMock()
+        mock_client.async_get_status.return_value = load_fixture("status_dual.json")
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        # The snapshot is saved again, so a restart with the printer off
+        # sets up the new toolhead.
+        store.async_save.assert_awaited_once()
+        assert "nozzleTemperature1" in store.async_save.call_args.args[0]["status"]
+
+    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_1_temperature").state == "201.0"
+    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_2_temperature").state == "150.0"
+    assert hass.states.get(nozzle).state == "unavailable"
+    assert hass.states.get(target).state == "unavailable"
+    assert hass.states.get("sensor.snapmaker_2_0_a350_bed_temperature").state == "60.0"
+
+    # And back: the single extruder entities work again, without duplicates.
+    mock_client.async_get_status.return_value = load_fixture("status.json")
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(nozzle).state == "235.0"
+    assert hass.states.get(target).state == "235.0"
+    assert hass.states.get("sensor.snapmaker_2_0_a350_nozzle_1_temperature").state == "unavailable"
+
+
+async def test_snapshot_not_saved_for_job_values(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """A job starting or ending does not save the snapshot again."""
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data
+    status = load_fixture("status.json")
+    for key in ("fileName", "totalLines", "currentLine", "progress", "remainingTime"):
+        del status[key]
+    with patch.object(coordinator, "_store") as store:
+        store.async_save = AsyncMock()
+        mock_client.async_get_status.return_value = status
+        await coordinator.async_refresh()
+        store.async_save.assert_not_awaited()
+
+
+async def test_enclosure_connected_later(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """Enclosure entities appear when the enclosure shows up."""
+    status = load_fixture("status.json")
+    status["moduleList"]["enclosure"] = False
+    for key in ("isEnclosureDoorOpen", "doorSwitchCount"):
+        del status[key]
+    mock_client.async_get_status.return_value = status
+    mock_client.async_connect.return_value = SnapmakerConnectInfo.from_dict(
+        {**load_fixture("connect.json"), "hasEnclosure": False}
+    )
+    await _setup(hass, mock_config_entry)
+    light = "light.snapmaker_2_0_a350_enclosure_light"
+    assert hass.states.get(light) is None
+
+    mock_client.async_get_status.return_value = load_fixture("status.json")
+    await mock_config_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(light).state == "on"
+    assert hass.states.get("fan.snapmaker_2_0_a350_enclosure_fan").state == "on"
+    assert hass.states.get("switch.snapmaker_2_0_a350_door_detection").state == "off"
+    assert hass.states.get("binary_sensor.snapmaker_2_0_a350_enclosure_door").state == "off"

@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import SnapmakerConfigEntry, SnapmakerData
-from .entity import SnapmakerEntity
+from .entity import SnapmakerEntity, async_add_reported_entities
 
 PARALLEL_UPDATES = 0
 
@@ -63,11 +63,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the binary sensors."""
-    coordinator = entry.runtime_data
-    async_add_entities(
-        SnapmakerBinarySensor(coordinator, description)
-        for description in BINARY_SENSORS
-        if description.exists(coordinator.data)
+    async_add_reported_entities(
+        entry,
+        async_add_entities,
+        BINARY_SENSORS,
+        lambda description, data: description.exists(data),
+        SnapmakerBinarySensor,
     )
 
 
@@ -75,6 +76,10 @@ class SnapmakerBinarySensor(SnapmakerEntity, BinarySensorEntity):
     """A binary sensor of a Snapmaker 2.0."""
 
     entity_description: SnapmakerBinarySensorEntityDescription
+
+    def _is_reported(self, data: SnapmakerData) -> bool:
+        """Return whether the printer still reports the value."""
+        return self.entity_description.exists(data)
 
     @property
     def is_on(self) -> bool | None:

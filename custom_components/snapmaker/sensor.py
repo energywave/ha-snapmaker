@@ -27,7 +27,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import ACTIVE_JOB_STATES, JOB_STATES, TOOLHEADS
 from .coordinator import SnapmakerConfigEntry, SnapmakerData
-from .entity import SnapmakerEntity
+from .entity import SnapmakerEntity, async_add_reported_entities
 
 PARALLEL_UPDATES = 0
 
@@ -252,11 +252,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the sensors."""
-    coordinator = entry.runtime_data
-    async_add_entities(
-        SnapmakerSensor(coordinator, description)
-        for description in SENSORS
-        if description.exists_fn(coordinator.data)
+    async_add_reported_entities(
+        entry,
+        async_add_entities,
+        SENSORS,
+        lambda description, data: description.exists_fn(data),
+        SnapmakerSensor,
     )
 
 
@@ -264,6 +265,10 @@ class SnapmakerSensor(SnapmakerEntity, SensorEntity):
     """A sensor of a Snapmaker 2.0."""
 
     entity_description: SnapmakerSensorEntityDescription
+
+    def _is_reported(self, data: SnapmakerData) -> bool:
+        """Return whether the printer still reports the value."""
+        return self.entity_description.exists_fn(data)
 
     @property
     def native_value(self) -> Any:

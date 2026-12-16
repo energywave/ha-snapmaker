@@ -80,6 +80,26 @@ class SnapmakerData:
         return TOOLHEAD_UNKNOWN
 
 
+# Status fields only reported while a job runs; they do not tell the hardware.
+_JOB_FIELDS = frozenset(
+    {
+        "fileName",
+        "totalLines",
+        "currentLine",
+        "estimatedTime",
+        "progress",
+        "elapsedTime",
+        "remainingTime",
+    }
+)
+
+
+def _layout(data: SnapmakerData) -> tuple[frozenset[str], frozenset[str] | None]:
+    """Return which values the printer reports, to notice a changed toolhead or module."""
+    enclosure = None if data.enclosure is None else frozenset(data.enclosure)
+    return frozenset(data.status) - _JOB_FIELDS, enclosure
+
+
 class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
     """Poll the printer and keep its session open."""
 
@@ -113,7 +133,9 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
             self.update_interval = None
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, storage_key(entry))
         self._snapshot: SnapmakerData | None = None
-        self._snapshot_saved = False
+        # Which values the saved snapshot holds; saved again when that changes,
+        # for example after a toolhead change.
+        self._snapshot_layout: tuple[frozenset[str], frozenset[str] | None] | None = None
         # The printer was off at setup: open the session before the next read.
         self._connect_pending = False
         self.keep_alive_task: asyncio.Task[None] | None = None
@@ -236,13 +258,13 @@ class SnapmakerCoordinator(DataUpdateCoordinator[SnapmakerData]):
                     translation_domain=DOMAIN, translation_key="disconnected"
                 ) from err
             return self.data
-        if not self._snapshot_saved:
+        if _layout(data) != self._snapshot_layout:
             await self._async_save_snapshot(data)
         return data
 
     async def _async_save_snapshot(self, data: SnapmakerData) -> None:
         """Remember what the printer has, to set up while disconnected."""
-        self._snapshot_saved = True
+        self._snapshot_layout = _layout(data)
         await self._store.async_save(
             {
                 "connect_info": asdict(self.connect_info),

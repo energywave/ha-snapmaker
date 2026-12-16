@@ -22,7 +22,7 @@ from .const import (
     Z_OFFSET_STEP,
 )
 from .coordinator import SnapmakerConfigEntry, SnapmakerData
-from .entity import SnapmakerEntity
+from .entity import SnapmakerEntity, async_add_reported_entities
 
 PARALLEL_UPDATES = 1
 
@@ -104,11 +104,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the buttons."""
-    coordinator = entry.runtime_data
-    async_add_entities(
-        SnapmakerButton(coordinator, description)
-        for description in BUTTONS
-        if description.exists_fn(coordinator.data)
+    async_add_reported_entities(
+        entry,
+        async_add_entities,
+        BUTTONS,
+        lambda description, data: description.exists_fn(data),
+        SnapmakerButton,
     )
 
 
@@ -116,6 +117,10 @@ class SnapmakerButton(SnapmakerEntity, ButtonEntity):
     """A button of a Snapmaker 2.0."""
 
     entity_description: SnapmakerButtonEntityDescription
+
+    def _is_reported(self, data: SnapmakerData) -> bool:
+        """Return whether the command fits the mounted toolhead."""
+        return self.entity_description.exists_fn(data)
 
     async def async_press(self) -> None:
         """Send the command."""

@@ -17,8 +17,8 @@ from homeassistant.util.percentage import (
     ranged_value_to_percentage,
 )
 
-from .coordinator import SnapmakerConfigEntry
-from .entity import SnapmakerEntity
+from .coordinator import SnapmakerConfigEntry, SnapmakerData
+from .entity import SnapmakerEntity, async_add_reported_entities, enclosure_reports
 
 PARALLEL_UPDATES = 1
 
@@ -33,9 +33,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the enclosure light."""
-    coordinator = entry.runtime_data
-    if coordinator.data.enclosure is not None and "led" in coordinator.data.enclosure:
-        async_add_entities([SnapmakerEnclosureLight(coordinator, ENCLOSURE_LIGHT)])
+    async_add_reported_entities(
+        entry, async_add_entities, [ENCLOSURE_LIGHT], _REPORTED, SnapmakerEnclosureLight
+    )
+
+
+_REPORTED = enclosure_reports("led")
 
 
 class SnapmakerEnclosureLight(SnapmakerEntity, LightEntity):
@@ -44,6 +47,10 @@ class SnapmakerEnclosureLight(SnapmakerEntity, LightEntity):
     _attr_color_mode = ColorMode.BRIGHTNESS
     _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
     _last_level = 100
+
+    def _is_reported(self, data: SnapmakerData) -> bool:
+        """Return whether the enclosure is still there."""
+        return _REPORTED(self.entity_description, data)
 
     @property
     def _level(self) -> int | None:

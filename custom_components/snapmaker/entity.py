@@ -5,14 +5,53 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Iterable
 from typing import Any
 
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.entity import EntityDescription
+from homeassistant.helpers.entity import Entity, EntityDescription
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import SnapmakerAuthError, SnapmakerCommandError, SnapmakerError
 from .const import DEFAULT_NAME, DOMAIN, MANUFACTURER
-from .coordinator import SnapmakerCoordinator
+from .coordinator import SnapmakerConfigEntry, SnapmakerCoordinator, SnapmakerData
+
+
+@callback
+def async_add_reported_entities[DescriptionT: EntityDescription](
+    entry: SnapmakerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    descriptions: Iterable[DescriptionT],
+    exists: Callable[[DescriptionT, SnapmakerData], bool],
+    factory: Callable[[SnapmakerCoordinator, DescriptionT], Entity],
+) -> None:
+    """Add the entities of what the printer reports, now and whenever it reports more.
+
+    Toolheads and modules can be changed while Home Assistant runs: a dual
+    extruder reports other values than a single one. Entities are added when
+    their values first show up, not only at setup.
+    """
+    coordinator = entry.runtime_data
+    descriptions = tuple(descriptions)
+    added: set[str] = set()
+
+    @callback
+    def add_new() -> None:
+        if (data := coordinator.data) is None:
+            return
+        new = [d for d in descriptions if d.key not in added and exists(d, data)]
+        if not new:
+            return
+        added.update(d.key for d in new)
+        async_add_entities(factory(coordinator, d) for d in new)
+
+    add_new()
+    entry.async_on_unload(coordinator.async_add_listener(add_new))
+
+
+def enclosure_reports(field: str) -> Callable[[EntityDescription, SnapmakerData], bool]:
+    """Return a check whether the enclosure reports a field."""
+    return lambda _, data: data.enclosure is not None and field in data.enclosure
 
 
 class SnapmakerEntity(CoordinatorEntity[SnapmakerCoordinator]):
@@ -37,7 +76,19 @@ class SnapmakerEntity(CoordinatorEntity[SnapmakerCoordinator]):
     @property
     def available(self) -> bool:
         """Return whether the entity has fresh data from a connected printer."""
-        return self.coordinator.connection_enabled and super().available
+        return (
+            self.coordinator.connection_enabled
+            and super().available
+            and self._is_reported(self.coordinator.data)
+        )
+
+    def _is_reported(self, data: SnapmakerData) -> bool:
+        """Return whether the printer still reports what this entity shows.
+
+        False after a toolhead change took its values away, for example the
+        single nozzle temperature once a dual extruder is mounted.
+        """
+        return True
 
     async def _async_command(
         self,

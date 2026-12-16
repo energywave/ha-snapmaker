@@ -16,8 +16,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import SnapmakerClient
-from .coordinator import SnapmakerConfigEntry, SnapmakerCoordinator
-from .entity import SnapmakerEntity
+from .coordinator import SnapmakerConfigEntry, SnapmakerCoordinator, SnapmakerData
+from .entity import SnapmakerEntity, async_add_reported_entities
 
 PARALLEL_UPDATES = 1
 
@@ -80,11 +80,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the numbers."""
-    coordinator = entry.runtime_data
-    async_add_entities(
-        SnapmakerNumber(coordinator, description)
-        for description in NUMBERS
-        if description.exists_field in coordinator.data.status
+    async_add_reported_entities(
+        entry,
+        async_add_entities,
+        NUMBERS,
+        lambda description, data: description.exists_field in data.status,
+        SnapmakerNumber,
     )
 
 
@@ -102,6 +103,13 @@ class SnapmakerNumber(SnapmakerEntity, RestoreNumber):
         super().__init__(coordinator, description)
         # Used when the printer does not report the value (work speed factor).
         self._set_value: float | None = None
+
+    def _is_reported(self, data: SnapmakerData) -> bool:
+        """Return whether the printer still reports the value.
+
+        The single nozzle target goes away when a dual extruder is mounted.
+        """
+        return self.entity_description.exists_field in data.status
 
     async def async_added_to_hass(self) -> None:
         """Restore the last value set, for values the printer does not report."""

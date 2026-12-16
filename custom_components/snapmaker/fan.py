@@ -8,8 +8,8 @@ from homeassistant.components.fan import FanEntity, FanEntityDescription, FanEnt
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import SnapmakerConfigEntry
-from .entity import SnapmakerEntity
+from .coordinator import SnapmakerConfigEntry, SnapmakerData
+from .entity import SnapmakerEntity, async_add_reported_entities, enclosure_reports
 
 PARALLEL_UPDATES = 1
 
@@ -22,9 +22,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the enclosure fan."""
-    coordinator = entry.runtime_data
-    if coordinator.data.enclosure is not None and "fan" in coordinator.data.enclosure:
-        async_add_entities([SnapmakerEnclosureFan(coordinator, ENCLOSURE_FAN)])
+    async_add_reported_entities(
+        entry, async_add_entities, [ENCLOSURE_FAN], _REPORTED, SnapmakerEnclosureFan
+    )
+
+
+_REPORTED = enclosure_reports("fan")
 
 
 class SnapmakerEnclosureFan(SnapmakerEntity, FanEntity):
@@ -34,6 +37,10 @@ class SnapmakerEnclosureFan(SnapmakerEntity, FanEntity):
         FanEntityFeature.SET_SPEED | FanEntityFeature.TURN_ON | FanEntityFeature.TURN_OFF
     )
     _last_percentage = 100
+
+    def _is_reported(self, data: SnapmakerData) -> bool:
+        """Return whether the enclosure is still there."""
+        return _REPORTED(self.entity_description, data)
 
     @property
     def percentage(self) -> int | None:
